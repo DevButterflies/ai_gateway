@@ -1,0 +1,46 @@
+services:
+  # 1. The Proxy Server
+  litellm-proxy:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: litellm-proxy
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./config.yaml:/app/config.yaml
+      - ./custom_callbacks.py:/app/custom_callbacks.py
+      - ./config.py:/app/config.py
+    environment:
+      REDIS_HOST: proxy-redis          # ← ADD: docker service name, not localhost
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: "password123"  
+    env_file:
+      - .env
+    # THE "MAGIC" LINE: Install dependencies THEN start the proxy
+    entrypoint: >
+      /bin/sh -c "pip install redis pydantic-settings && 
+      litellm --config /app/config.yaml --port 4000"
+    depends_on:
+      - redis
+      - db
+    restart: always
+
+  # 2. Redis (Used for Load Balancing & Global Rate Limiting)
+  redis:
+    image: redis:alpine
+    container_name: proxy-redis
+    command: redis-server --requirepass password123
+    restart: always
+
+  # 3. Postgres (Used for tracking token usage and costs)
+  db:
+    image: postgres:alpine
+    container_name: proxy-db
+    environment:
+      POSTGRES_USER: llmadmin
+      POSTGRES_PASSWORD: llmpass
+      POSTGRES_DB: gateway_db
+    restart: always
+
+networks:
+  default:
+    name: ai-ecosystem-network

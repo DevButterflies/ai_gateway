@@ -1,0 +1,76 @@
+model_list:
+  # 1. Claude 3.5 Sonnet via OpenRouter
+  - model_name: anthropic/claude-3.5-haiku
+    litellm_params:
+      model: openrouter/anthropic/claude-3.5-haiku
+      api_key: "os.environ/OPENROUTER_API_KEY"
+  
+  - model_name: anthropic/claude-sonnet-4.5
+    litellm_params:
+      model: openrouter/anthropic/claude-sonnet-4.5
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-opus-4.7-fast
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.7-fast
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: ~anthropic/claude-haiku-latest
+    litellm_params:
+      model: openrouter/~anthropic/claude-haiku-latest
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: ~anthropic/claude-sonnet-latest
+    litellm_params:
+      model: openrouter/~anthropic/claude-sonnet-latest
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: ~anthropic/claude-opus-latest
+    litellm_params:
+      model: openrouter/~anthropic/claude-opus-latest
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-opus-4.7
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.7
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-opus-4.6-fast
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.6-fast
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-sonnet-4.6
+    litellm_params:
+      model: openrouter/anthropic/claude-sonnet-4.6
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-opus-4.6
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.6
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: deepseek/deepseek-v4-pro
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4-pro
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  # 2. Meta Llama 3 via OpenRouter
+  - model_name: llama-3
+    litellm_params:
+      model: openrouter/meta-llama/llama-3-8b-instruct
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  # 3. Google Gemini via OpenRouter
+  - model_name: gemini-flash
+    litellm_params:
+      model: openrouter/google/gemini-3.1-flash-lite
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+litellm_settings:
+  drop_params: true # Automatically removes parameters that the specific provider doesn't support
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: true

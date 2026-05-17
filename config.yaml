@@ -1,0 +1,262 @@
+model_list:
+
+  # ── TIER: fast ─────────────────────────────────────────────────────────────
+  # Semantic dispatcher routes here when complexity score < 0.35
+  # Group alias: "fast-model"
+
+  - model_name: anthropic/claude-3.5-haiku
+    litellm_params:
+      model: openrouter/anthropic/claude-3.5-haiku
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-haiku-latest
+    litellm_params:
+      model: openrouter/~anthropic/claude-haiku-latest
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: llama-3
+    litellm_params:
+      model: openrouter/meta-llama/llama-3-8b-instruct
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: gemini-flash
+    litellm_params:
+      model: openrouter/google/gemini-3.1-flash-lite
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  # ── TIER: balanced ─────────────────────────────────────────────────────────
+  # Semantic dispatcher routes here when complexity score 0.35–0.70
+  # Group alias: "balanced-model"
+
+  - model_name: anthropic/claude-sonnet-4.5
+    litellm_params:
+      model: openrouter/anthropic/claude-sonnet-4.5
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-sonnet-4.6
+    litellm_params:
+      model: openrouter/anthropic/claude-sonnet-4.6
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-sonnet-latest
+    litellm_params:
+      model: openrouter/~anthropic/claude-sonnet-latest
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: deepseek/deepseek-v4-pro
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4-pro
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  # ── TIER: powerful ─────────────────────────────────────────────────────────
+  # Semantic dispatcher routes here when complexity score > 0.70
+  # Group alias: "powerful-model"
+
+  - model_name: anthropic/claude-opus-4.6
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.6
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-opus-4.6-fast
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.6-fast
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-opus-4.7
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.7
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  - model_name: anthropic/claude-opus-4.7-fast
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.7-fast
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+  # ── TIER: reasoning ────────────────────────────────────────────────────────
+  # Explicit model_hint only — never auto-routed by complexity score
+  # Group alias: "reasoning-model"
+
+  - model_name: anthropic/claude-opus-latest
+    litellm_params:
+      model: openrouter/~anthropic/claude-opus-latest
+      api_key: "os.environ/OPENROUTER_API_KEY"
+
+# ---------------------------------------------------------------------------
+# ROUTER — group aliases + failover
+# RULE: every name inside model_group_alias and fallbacks must be an exact
+# match to a model_name entry above. Any mismatch = silent drop.
+# ---------------------------------------------------------------------------
+router_settings:
+  routing_strategy: latency-based-routing
+  num_retries: 3
+  retry_after: 0
+  allowed_fails: 1
+  cooldown_time: 60
+  timeout: 45
+  cache_responses: true
+
+  model_group_alias:
+
+    # What semantic_dispatcher.py returns for score < 0.35
+    fast-model:
+      - anthropic/claude-3.5-haiku
+      - gemini-flash
+      - llama-3
+
+    # What semantic_dispatcher.py returns for score 0.35–0.70
+    balanced-model:
+      - anthropic/claude-sonnet-4.6
+      - anthropic/claude-sonnet-4.5
+      - deepseek/deepseek-v4-pro
+
+    # What semantic_dispatcher.py returns for score > 0.70
+    powerful-model:
+      - anthropic/claude-opus-4.7-fast
+      - anthropic/claude-opus-4.6
+      - anthropic/claude-sonnet-latest
+
+    # Returned only when agent sets model_hint = "reasoning-model"
+    reasoning-model:
+      - anthropic/claude-opus-latest
+      - anthropic/claude-opus-4.7
+      - deepseek/deepseek-v4-pro
+
+# ---------------------------------------------------------------------------
+# FALLBACKS — same-tier first, then degrade one tier down
+# ---------------------------------------------------------------------------
+fallbacks:
+
+  # fast tier
+  - "anthropic/claude-3.5-haiku":
+      - "anthropic/claude-haiku-latest"
+      - "gemini-flash"
+      - "llama-3"
+
+  - "anthropic/claude-haiku-latest":
+      - "anthropic/claude-3.5-haiku"
+      - "gemini-flash"
+      - "llama-3"
+
+  - "gemini-flash":
+      - "llama-3"
+      - "anthropic/claude-3.5-haiku"
+
+  - "llama-3":
+      - "gemini-flash"
+      - "anthropic/claude-3.5-haiku"
+
+  # balanced tier
+  - "anthropic/claude-sonnet-4.6":
+      - "anthropic/claude-sonnet-4.5"
+      - "anthropic/claude-sonnet-latest"
+      - "deepseek/deepseek-v4-pro"
+      - "anthropic/claude-3.5-haiku"
+
+  - "anthropic/claude-sonnet-4.5":
+      - "anthropic/claude-sonnet-4.6"
+      - "anthropic/claude-sonnet-latest"
+      - "deepseek/deepseek-v4-pro"
+      - "anthropic/claude-3.5-haiku"
+
+  - "anthropic/claude-sonnet-latest":
+      - "anthropic/claude-sonnet-4.6"
+      - "deepseek/deepseek-v4-pro"
+      - "anthropic/claude-3.5-haiku"
+
+  - "deepseek/deepseek-v4-pro":
+      - "anthropic/claude-sonnet-4.6"
+      - "anthropic/claude-sonnet-4.5"
+
+  # powerful tier
+  - "anthropic/claude-opus-4.7":
+      - "anthropic/claude-opus-4.7-fast"
+      - "anthropic/claude-opus-4.6"
+      - "anthropic/claude-sonnet-4.6"
+
+  - "anthropic/claude-opus-4.7-fast":
+      - "anthropic/claude-opus-4.7"
+      - "anthropic/claude-opus-4.6-fast"
+      - "anthropic/claude-opus-4.6"
+
+  - "anthropic/claude-opus-4.6":
+      - "anthropic/claude-opus-4.6-fast"
+      - "anthropic/claude-opus-4.7-fast"
+      - "anthropic/claude-sonnet-4.6"
+
+  - "anthropic/claude-opus-4.6-fast":
+      - "anthropic/claude-opus-4.6"
+      - "anthropic/claude-opus-4.7-fast"
+      - "anthropic/claude-sonnet-4.6"
+
+  # reasoning tier
+  - "anthropic/claude-opus-latest":
+      - "anthropic/claude-opus-4.7"
+      - "anthropic/claude-opus-4.6"
+      - "deepseek/deepseek-v4-pro"
+
+  # virtual group fallbacks (what the dispatcher group names fall back to)
+  - "fast-model":
+      - "anthropic/claude-3.5-haiku"
+      - "gemini-flash"
+      - "llama-3"
+
+  - "balanced-model":
+      - "anthropic/claude-sonnet-4.6"
+      - "anthropic/claude-sonnet-4.5"
+      - "deepseek/deepseek-v4-pro"
+      - "anthropic/claude-3.5-haiku"
+
+  - "powerful-model":
+      - "anthropic/claude-opus-4.7-fast"
+      - "anthropic/claude-opus-4.6"
+      - "anthropic/claude-sonnet-latest"
+
+  - "reasoning-model":
+      - "anthropic/claude-opus-latest"
+      - "anthropic/claude-opus-4.7"
+      - "deepseek/deepseek-v4-pro"
+      - "anthropic/claude-sonnet-latest"
+
+# ---------------------------------------------------------------------------
+# LITELLM SETTINGS
+# ---------------------------------------------------------------------------
+litellm_settings:
+  drop_params: true
+  set_verbose: false
+  json_logs: true
+
+  success_callback:
+    - "custom_callbacks.SmartGatewayCallbackHandler"
+  failure_callback:
+    - "custom_callbacks.SmartGatewayCallbackHandler"
+  callbacks:
+    - "custom_callbacks.SmartGatewayCallbackHandler"
+
+  max_budget: 100.0
+  budget_duration: "30d"
+  token_budget_error_on_budget_breach: true
+
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: 6379
+    password: os.environ/REDIS_PASSWORD
+    ttl: 3600
+    namespace: "litellm:cache"
+    supported_call_types:
+      - acompletion
+      - completion
+      - embedding
+
+# ---------------------------------------------------------------------------
+# GENERAL SETTINGS
+# ---------------------------------------------------------------------------
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: true
+
+  default_team_settings:
+    tpm_limit: 1_000_000
+    rpm_limit: 500
